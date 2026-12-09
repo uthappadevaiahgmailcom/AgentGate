@@ -1,0 +1,37 @@
+name: evals
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: pw
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      ADMIN_DATABASE_URL: postgresql://postgres:pw@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # evals read the base branch's baseline via `git show`
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .[dev]
+      - name: Bootstrap database and role credentials
+        run: python -m agent_gate.bootstrap | sed -e 's/^export //' -e "s/'//g" >> "$GITHUB_ENV"
+      - run: pytest -q
+      - name: Eval gate
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            python -m evals.run --baseline-ref "origin/${{ github.base_ref }}" --summary "$GITHUB_STEP_SUMMARY"
+          else
+            python -m evals.run --summary "$GITHUB_STEP_SUMMARY"
+          fi
