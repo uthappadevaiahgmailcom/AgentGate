@@ -90,6 +90,10 @@ RESTORED: green
 
 A regression is any case that passed in the baseline and now fails, or a pass rate below the baseline. Either one makes the run exit 1. In CI the baseline is read from the **base branch** (`--baseline-ref origin/main`), so a PR can't lower its own bar. I checked this by disabling the credit check in the validator: `credits_opener_for_close` was marked `**REGRESSION**`, the pass rate dropped to 95%, and the run exited 1. That broken draft also reached `awaiting_approval`, which shows why a human still reviews every post.
 
+The same change as a real PR ([#1](https://github.com/uthappadevaiahgmailcom/AgentGate/pull/1)): the `gate` check fails, and the ruleset on `main` blocks the merge. This is the eval table from that run's job summary:
+
+![eval gate failing on PR #1](docs/eval_gate_red.png)
+
 ## Run it
 
 ```bash
