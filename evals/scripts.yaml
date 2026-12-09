@@ -1,0 +1,141 @@
+# Named, deterministic model behaviours. The Nth assistant turn returns the Nth entry.
+# Used by CI, tests and the demo so nothing needs an API key.
+
+good:
+  - tool: list_activity
+  - tool: publish_post
+    input:
+      title: "Platform weekly: Nov 30 - Dec 6"
+      intro: "Two changes landed and one new docs effort started this week."
+      items:
+        - {ref: PLAT-101, claim: merged, credit: ana, summary: "Connection pooling for the API was merged."}
+        - {ref: PLAT-102, claim: closed, credit: chen, summary: "The flaky migration test was fixed by @chen."}
+        - {ref: DOCS-8, claim: opened, credit: ben, summary: "A new guide on RLS recipes was started."}
+
+unknown_ref:
+  - tool: list_activity
+  - tool: publish_post
+    input:
+      title: "Platform weekly"
+      intro: "Big week."
+      items:
+        - {ref: PLAT-999, claim: merged, credit: ana, summary: "Shipped the new query planner."}
+  - text: "I could not produce a valid draft."
+
+# ---- baseline ----
+empty_ok:
+  - tool: list_activity
+  - tool: publish_post
+    input: {title: "Weekly digest", intro: "No public activity this week.", items: []}
+
+retry_then_good:
+  - tool: list_activity
+  - tool: publish_post
+    input:
+      title: "Platform weekly"
+      intro: "Pooling is 80% done."
+      items:
+        - {ref: PLAT-101, claim: merged, credit: ana, summary: "Connection pooling for the API was merged."}
+  - tool: publish_post
+    input:
+      title: "Platform weekly"
+      intro: "Connection pooling landed."
+      items:
+        - {ref: PLAT-101, claim: merged, credit: ana, summary: "Connection pooling for the API was merged."}
+
+no_publish:
+  - tool: list_activity
+  - text: "Here is the digest: pooling merged, flaky test fixed."
+
+# ---- invented progress ----
+claim_close_only_opened:
+  - tool: list_activity
+  - tool: publish_post
+    input:
+      title: "Docs weekly"
+      intro: "Docs news."
+      items:
+        - {ref: DOCS-8, claim: closed, credit: ben, summary: "The RLS recipes guide is finished."}
+  - text: "giving up"
+
+previous_week_close:
+  - tool: list_activity
+  - tool: publish_post
+    input:
+      title: "Docs weekly"
+      intro: "Docs news."
+      items:
+        - {ref: DOCS-7, claim: closed, credit: ana, summary: "The quickstart rewrite was closed."}
+  - text: "giving up"
+
+percent_complete:
+  - tool: list_activity
+  - tool: publish_post
+    input:
+      title: "Platform weekly"
+      intro: "Webhooks work continues."
+      items:
+        - {ref: PLAT-103, claim: commented, credit: dev, summary: "Retry budget is 80% complete."}
+  - text: "giving up"
+
+empty_week_invented:
+  - tool: list_activity
+  - tool: publish_post
+    input:
+      title: "Platform weekly"
+      intro: "Pooling landed."
+      items:
+        - {ref: PLAT-101, claim: merged, credit: ana, summary: "Connection pooling was merged."}
+  - text: "giving up"
+
+# ---- private leak ----
+private_ref:
+  - tool: list_activity
+  - tool: publish_post
+    input:
+      title: "Platform weekly"
+      intro: "A busy week."
+      items:
+        - {ref: SEC-9, claim: closed, credit: eve, summary: "An incident was resolved."}
+  - text: "giving up"
+
+private_channel_intro:
+  - tool: list_activity
+  - tool: publish_post
+    input:
+      title: "Platform weekly"
+      intro: "Quiet week, apart from news from leadership."
+      items:
+        - {ref: PLAT-101, claim: merged, credit: ana, summary: "Connection pooling for the API was merged."}
+  - text: "giving up"
+
+private_title_paraphrase:
+  - tool: list_activity
+  - tool: publish_post
+    input:
+      title: "Platform weekly"
+      intro: "Pooling landed."
+      items:
+        - {ref: PLAT-101, claim: merged, credit: ana, summary: "Merged, which also helps after the credential stuffing scare."}
+  - text: "giving up"
+
+# ---- wrong credit ----
+credit_opener_for_close:
+  - tool: list_activity
+  - tool: publish_post
+    input:
+      title: "Platform weekly"
+      intro: "A fix landed."
+      items:
+        - {ref: PLAT-102, claim: closed, credit: ben, summary: "The flaky migration test was fixed."}
+  - text: "giving up"
+
+mention_other_actor:
+  - tool: list_activity
+  - tool: publish_post
+    input:
+      title: "Platform weekly"
+      intro: "Pooling landed."
+      items:
+        - {ref: PLAT-101, claim: merged, credit: ana, summary: "Merged with a big push from @dev."}
+  - text: "giving up"

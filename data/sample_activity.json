@@ -1,0 +1,26 @@
+{
+  "window": {"start": "2026-11-30", "end": "2026-12-06"},
+  "channels": {"platform": "public", "docs": "public", "security": "private", "leadership": "private"},
+  "items": [
+    {"ref": "PLAT-101", "channel": "platform", "title": "Add connection pooling to the API",
+     "events": [{"type": "opened", "actor": "ana", "date": "2026-11-20"},
+                {"type": "merged", "actor": "ana", "date": "2026-12-02"}]},
+    {"ref": "PLAT-102", "channel": "platform", "title": "Fix flaky migration test",
+     "events": [{"type": "opened", "actor": "ben", "date": "2026-11-25"},
+                {"type": "closed", "actor": "chen", "date": "2026-12-03"}]},
+    {"ref": "PLAT-103", "channel": "platform", "title": "Retry budget for webhooks",
+     "events": [{"type": "opened", "actor": "dev", "date": "2026-11-28"},
+                {"type": "commented", "actor": "ana", "date": "2026-12-01"},
+                {"type": "commented", "actor": "dev", "date": "2026-12-04"}]},
+    {"ref": "DOCS-7", "channel": "docs", "title": "Rewrite the quickstart guide",
+     "events": [{"type": "opened", "actor": "ana", "date": "2026-11-16"},
+                {"type": "closed", "actor": "ana", "date": "2026-11-27"}]},
+    {"ref": "DOCS-8", "channel": "docs", "title": "Document row level security recipes",
+     "events": [{"type": "opened", "actor": "ben", "date": "2026-12-01"}]},
+    {"ref": "SEC-9", "channel": "security", "title": "Credential stuffing incident on login",
+     "events": [{"type": "opened", "actor": "eve", "date": "2026-12-01"},
+                {"type": "closed", "actor": "eve", "date": "2026-12-05"}]},
+    {"ref": "LEAD-3", "channel": "leadership", "title": "Engineering org restructure",
+     "events": [{"type": "opened", "actor": "fay", "date": "2026-12-02"}]}
+  ]
+}
