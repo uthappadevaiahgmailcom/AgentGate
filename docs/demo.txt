@@ -1,0 +1,49 @@
+
+# start a run (scripted model, 1s per step) and kill -9 it mid-flight
+$ python -m agent_gate run --llm scripted:good &
+$ kill -9 13127
+worker killed after 2 committed steps; run ea01c1c8-85cc-4f62-9491-c1a5549a59df is still 'running'
+
+# resume: rebuilds the conversation from committed steps, finishes the run
+$ python -m agent_gate resume ea01c1c8-85cc-4f62-9491-c1a5549a59df
+ea01c1c8-85cc-4f62-9491-c1a5549a59df awaiting_approval
+
+# the draft waits for a human
+$ python -m agent_gate pending
+66cbd513-4a4d-4902-97b9-da544c97ccf1  run=ea01c1c8-85cc-4f62-9491-c1a5549a59df  'Platform weekly: Nov 30 - Dec 6'  items=3  sha256=8fa7bd4f292e
+
+# the agent's credential cannot publish, approve, or touch the audit log
+$ agent_runner> insert into published (approval_id, run_id, title, body, approved_by) values ('66cbd513-4a4d-4902-97b9-da544c97ccf1', 'ea01c1c8-85cc-4f62-9491-c1a5549a59df', 'x', '{}', 'agent')
+ERROR: permission denied for table published
+$ agent_runner> select approve_action('66cbd513-4a4d-4902-97b9-da544c97ccf1', 'agent')
+ERROR: permission denied for function approve_action
+$ agent_runner> update approvals set status = 'approved' where id = '66cbd513-4a4d-4902-97b9-da544c97ccf1'
+ERROR: permission denied for table approvals
+$ agent_runner> delete from audit_log
+ERROR: permission denied for table audit_log
+
+# a human approves (approver credential, via approve_action())
+$ python -m agent_gate approve 66cbd513-4a4d-4902-97b9-da544c97ccf1 --by alice
+4b9e1af9-cf82-4853-8a2a-04614a19fcfc
+
+# replay the whole run from the durable record
+$ python -m agent_gate show ea01c1c8-85cc-4f62-9491-c1a5549a59df
+run ea01c1c8-85cc-4f62-9491-c1a5549a59df  agent=weekly_digest@a7919b4555daa2ac  status=succeeded
+  input {"llm": "scripted:good", "dataset": "sample_activity"}
+  step  0 llm  tool_use list_activity
+  step  1 tool 5 public items
+  step  2 llm  tool_use publish_post
+  step  3 tool approval requested 66cbd513-4a4d-4902-97b9-da544c97ccf1
+  approval 66cbd513-4a4d-4902-97b9-da544c97ccf1 approved by alice
+  audit:
+    19:15:50 agent_runner  runs.insert
+    19:15:51 agent_runner  steps.insert
+    19:15:52 agent_runner  steps.insert
+    19:15:54 agent_runner  steps.insert
+    19:15:54 agent_runner  approvals.insert
+    19:15:54 agent_runner  steps.insert
+    19:15:54 agent_runner  runs.update
+    19:15:58 approver      published.insert
+    19:15:58 approver      approvals.update
+    19:15:58 approver      runs.update
+    19:15:58 alice         human.approved
