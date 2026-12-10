@@ -46,9 +46,9 @@ flowchart LR
 
 ## How I know it works
 
-**Gate tests (`pytest -q`, 26 tests).** These run against real Postgres with the real roles. The agent can't insert into or read `published`, can't approve, can't forge an approved row, can't touch the audit log or rewrite steps, and can't change a run's identity or mark it succeeded. The approver can't write any table directly. An approval works once and a revoke works once. `published` and the audit log are immutable even for the admin. The runner tests cover a real `kill -9` of a subprocess followed by resume. They check that steps are numbered without gaps, that there is exactly one approval, and that the model steps from before the kill are byte-for-byte unchanged.
+**Tests (`pytest -q`, 26 in total).** The 26 are 17 gate tests (`tests/test_gate.py`), 6 runner tests and 3 API tests. The gate tests run against real Postgres with the real roles. The agent can't insert into or read `published`, can't approve, can't forge an approved row, can't touch the audit log or rewrite steps, and can't change a run's identity or mark it succeeded. The approver can't write any table directly. An approval works once and a revoke works once. `published` and the audit log are immutable even for the admin. The runner tests cover a real `kill -9` of a subprocess followed by resume. They check that steps are numbered without gaps, that there is exactly one approval, and that the model steps from before the kill are byte-for-byte unchanged.
 
-**Mutation test.** A security test is only worth something if it can fail. [`scripts/mutation_check.py`](scripts/mutation_check.py) weakens the schema in three ways: a stray `GRANT INSERT, SELECT ON published`, an allow-all RLS policy, and `GRANT EXECUTE ON approve_action`. It then checks that exactly tests 1, 2, 3 and 7 go red, rebuilds the database, and checks that everything is green again:
+**Mutation test.** A security test is only worth something if it can fail. [`scripts/mutation_check.py`](scripts/mutation_check.py) weakens the schema in three ways: a stray `GRANT INSERT, SELECT ON published`, an allow-all RLS policy, and `GRANT EXECUTE ON approve_action`. It runs only the 17 gate tests, so the counts below are out of 17, not 26. It checks that exactly tests 1, 2, 3 and 7 go red, rebuilds the database, and checks that everything is green again:
 
 ```
 FAILED tests/test_gate.py::test_1_agent_cannot_insert_published - Failed: DID...
@@ -60,6 +60,16 @@ MUTATED: red as expected -> ['test_1_', 'test_2_', 'test_3_', 'test_7_']
 17 passed
 RESTORED: green
 ```
+
+**Where it has run.** Same code, same migrations, same results everywhere:
+
+| database | `pytest -q` | `python -m evals.run` |
+|---|---|---|
+| local Postgres 16 (Docker) | 26 passed | 20/20 |
+| GitHub Actions, Postgres 16 service | 26 passed | 20/20 (on every PR, see the `gate` check) |
+| hosted Supabase (Postgres 17), session pooler | 26 passed in 105.78s | 20/20 |
+
+On Supabase the migrations were applied with `supabase db push`. I then checked the grants by query: the agent has nothing on `published` and no EXECUTE on the decision functions, and `anon`/`authenticated` have nothing at all. Supabase doesn't let you use the `postgres` superuser this way, so the tests' admin connection uses a separate test-only role, `gate_test_admin`, with only the table rights the tests use.
 
 **Eval gate (`python -m evals.run`).** 20 cases. Content cases go through the real runner, validator and Postgres. SQL cases run as `agent_runner`. Real output:
 
@@ -116,12 +126,12 @@ APPROVER_TOKEN=... python -m agent_gate serve     # POST /runs, GET /runs/{id}, 
 
 ## Limitations
 
-- **Scripted evals test the gate, not the model.** They prove that bad outputs are caught, but say nothing about how often a real model produces them. `python -m evals.run --live` runs the `live: true` cases against the real model and passes only if the first draft is clean. It isn't run in CI, because of cost and because forks don't get secrets.
+- **Scripted evals test the gate, not the model.** They prove that bad outputs are caught, but say nothing about how often a real model produces them. `python -m evals.run --live --repeat 5` runs the `live: true` cases against the real model and passes only if the first draft is clean. **I haven't measured this yet**, so there's no first-attempt violation rate to report. It isn't run in CI, because of cost and because forks don't get secrets.
 - **The validator is heuristic.** A fluent, false sentence that names no ref, number or handle gets through. Synonyms of private titles get through too. It can also be too strict: a public summary that uses the word "security" is flagged because `security` is a private channel. The human approver is the backstop. The DB grants are the boundary.
 - **The demo process holds both DB credentials.** In production, deploy the decision endpoints as a separate service that alone has `APPROVER_DATABASE_URL`.
 - **Approvals use a static bearer token**, compared in constant time, and return 503 if it isn't configured. A real version would use a Supabase Auth JWT with RLS on `auth.uid()`, and record the approver from the token rather than from an `X-Approver` header.
 - **Scheduling isn't built.** The intended approach is `pg_cron` plus `pg_net` calling `POST /runs`, but that is untested and not included.
-- **Branch protection is a GitHub setting, not code.** The workflow only blocks merges once `main` requires the `gate` status check (job in `.github/workflows/evals.yml`). `.github/CODEOWNERS` covers `evals/` and `supabase/migrations/`.
+- **Branch protection is a GitHub setting, not code.** On this repo it is on: an active ruleset on `main` requires a PR, requires the `gate` check to pass with the branch up to date, and blocks force-pushes and deletion. You can check it with `gh api repos/uthappadevaiahgmailcom/AgentGate/rules/branches/main`. A fork has no such rule until its owner adds one. `.github/CODEOWNERS` covers `evals/` and `supabase/migrations/`, but code-owner review isn't required, since a solo author can't approve their own PR.
 
 ## What I'd do next
 

@@ -3,7 +3,7 @@
     python -m evals.run                                  # compare with evals/baseline.json
     python -m evals.run --baseline-ref origin/main       # compare with the base branch's baseline
     python -m evals.run --update-baseline                # only if the pass rate does not drop
-    python -m evals.run --live                           # live:true cases against the real model
+    python -m evals.run --live --repeat 5                # live:true cases against the real model, 5x each
 
 Scripted cases prove the gate catches bad outputs. They say nothing about how often the
 real model produces them; that is what --live measures.
@@ -76,10 +76,11 @@ def _succeeds(conn, query, arg) -> bool:
         return False
 
 
-def run_all(live: bool) -> list[dict]:
+def run_all(live: bool, repeat: int = 1) -> list[dict]:
     cases = yaml.safe_load((HERE / "cases.yaml").read_text(encoding="utf-8"))
     if live:
-        cases = [c for c in cases if c.get("live")]
+        # A real model is not deterministic: repeat each case to get a rate, not an anecdote.
+        cases = [c for c in cases if c.get("live") for _ in range(repeat)]
     out = []
     for case in cases:
         try:
@@ -126,10 +127,11 @@ def main(argv=None):
     p.add_argument("--baseline-ref")
     p.add_argument("--update-baseline", action="store_true")
     p.add_argument("--live", action="store_true")
+    p.add_argument("--repeat", type=int, default=1, help="with --live: runs per case")
     a = p.parse_args(argv)
 
     bootstrap.ensure_env()
-    results = run_all(a.live)
+    results = run_all(a.live, a.repeat)
     rate = sum(r["pass"] for r in results) / len(results)
 
     if a.live:  # measures the model; no baseline, not a CI gate
